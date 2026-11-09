@@ -37,13 +37,15 @@ class NoteRepository {
 
   /// Створює записку. `value` — уже зашифрований текст, `keys` — назви ключів,
   /// `tags` — назви тегів (відсутні сервер створить сам). `objectId` +
-  /// `contentTypeId` — необовʼязкова привʼязка до обʼєкта.
+  /// `contentTypeId` — необовʼязкова привʼязка до обʼєкта. `extraData` —
+  /// довільний JSON (напр. `{'message_uuid': ...}`).
   Future<Note> createNote({
     required String value,
     required List<String> keys,
     required List<String> tags,
     int? objectId,
     int? contentTypeId,
+    Map<String, dynamic>? extraData,
   }) {
     return _api.createNote(
       accessToken: _requireToken(),
@@ -52,6 +54,7 @@ class NoteRepository {
       tags: tags,
       objectId: objectId,
       contentTypeId: contentTypeId,
+      extraData: extraData,
     );
   }
 

@@ -46,7 +46,10 @@ class MessageQuestion extends Equatable {
 /// від [notificationType]:
 /// - `notification_message` — звичайний текст з `extra_data.title`;
 /// - `notification_question` — питання з кнопками (`extra_data.questions`);
-/// - `notification_habit_ask_complish` — запит звіту про звичку.
+/// - `notification_habit_ask_complish` — запит звіту про звичку;
+/// - `notification_comment_required` — текст + кнопка «коментар».
+///
+/// Усе інше показуємо кнопкою з сирим JSON (див. екран списку).
 class Message extends Equatable {
   const Message({
     required this.id,
@@ -57,6 +60,7 @@ class Message extends Equatable {
     this.transport = '',
     this.isRead = false,
     this.created,
+    this.uuid,
     this.raw = const {},
   });
 
@@ -74,6 +78,7 @@ class Message extends Equatable {
       transport: json['transport'] as String? ?? '',
       isRead: json['is_read'] as bool? ?? false,
       created: json['created'] as String?,
+      uuid: json['uuid'] as String?,
       // Оригінальний JSON — щоб показати його для невідомих типів.
       raw: json,
     );
@@ -95,6 +100,11 @@ class Message extends Equatable {
 
   /// Питання з кнопками: `extra_data.questions`.
   static const String typeNotificationQuestion = 'notification_question';
+
+  /// Запит коментаря: текст як у [typeNotificationMessage], плюс кнопка, що
+  /// відкриває форму; створений коментар привʼязуємо до цього повідомлення
+  /// через `extra_data.message_uuid`.
+  static const String typeCommentRequired = 'notification_comment_required';
 
   /// `action.type`: натискання викликає скрипт-обробник.
   static const String actionCallHandler = 'call_handler';
@@ -120,6 +130,10 @@ class Message extends Equatable {
 
   final String? created;
 
+  /// `uuid` повідомлення з сервера. Потрібен, щоб привʼязати коментар до
+  /// повідомлення (`extra_data.message_uuid`).
+  final String? uuid;
+
   /// Незмінний оригінальний JSON повідомлення з сервера.
   ///
   /// Потрібен лише для діагностики: невідомий [notificationType] не має
@@ -137,6 +151,7 @@ class Message extends Equatable {
         transport,
         isRead,
         created,
+        uuid,
         raw,
       ];
 }

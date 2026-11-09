@@ -2,6 +2,7 @@ import 'package:flutter_modular/flutter_modular.dart';
 
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/message_repository.dart';
+import '../../data/repositories/note_repository.dart';
 import '../../data/services/message_api.dart';
 import '../core/user_socket_cubit.dart';
 import '../core_module.dart';
@@ -28,6 +29,9 @@ class MessagesModule extends Module {
     i.addLazySingleton(
       () => MessagesCubit(
         repository: i<MessageRepository>(),
+        // Коментар до повідомлення — звичайна записка, тож репозиторій записок
+        // беремо з `NotesModule` (він зареєстрований у корені застосунку).
+        notes: i<NoteRepository>(),
         // Канал користувача з ядра: список оновлюється «наживо» на зміни.
         userSocket: i<UserSocketCubit>(),
       ),

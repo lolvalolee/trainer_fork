@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../data/repositories/message_repository.dart';
+import '../../../../data/repositories/note_repository.dart';
 import '../../../../data/services/auth_api.dart';
 import '../../../../domain/models/message.dart';
 import '../../../../domain/models/user_socket_message.dart';
@@ -22,13 +23,18 @@ part 'messages_state.dart';
 class MessagesCubit extends Cubit<MessagesState> {
   MessagesCubit({
     required MessageRepository repository,
+    required NoteRepository notes,
     UserSocketCubit? userSocket,
   })  : _repository = repository,
+        _notes = notes,
         super(const MessagesLoading()) {
     _socketSub = userSocket?.itemsChanged.listen(_onSocketMessage);
   }
 
   final MessageRepository _repository;
+
+  /// Коментар до повідомлення — це звичайна записка (`POST /api/comment/`).
+  final NoteRepository _notes;
   StreamSubscription<UserSocketMessage>? _socketSub;
 
   Future<void> load() async {
@@ -92,6 +98,50 @@ class MessagesCubit extends Cubit<MessagesState> {
       return false;
     }
     _removeFromList(id);
+    return true;
+  }
+
+  /// Створює коментар до повідомлення `notification_comment_required`
+  /// і позначає повідомлення прочитаним.
+  ///
+  /// Коментар — звичайна записка: текст шифрується перед викликом (як у
+  /// формі записки), а `extra_data.message_uuid` привʼязує його до
+  /// повідомлення. Після успішного створення повідомлення більше не потрібне,
+  /// тому читаємо його (прибираємо зі списку) — окремо нічого слати не треба.
+  ///
+  /// Повертає `true`, якщо коментар створено. Помилка читання вже створений
+  /// коментар не скасовує, тому на результат не впливає.
+  Future<bool> comment({
+    required Message message,
+    required String value,
+    required List<String> keys,
+  }) async {
+    final uuid = message.uuid;
+    if (uuid == null || uuid.isEmpty) return false;
+
+    try {
+      await _notes.createNote(
+        value: value,
+        keys: keys,
+        tags: const [],
+        extraData: {'message_uuid': uuid},
+      );
+    } on AuthApiException {
+      return false;
+    } on StateError {
+      return false;
+    }
+
+    // Коментар створено — повідомлення оброблене. Позначаємо прочитаним на
+    // сервері й прибираємо зі списку.
+    try {
+      await _repository.markRead(message.id);
+    } on AuthApiException {
+      // Коментар уже є; невдале «прочитано» не привід вважати дію проваленою.
+    } on StateError {
+      // те саме
+    }
+    _removeFromList(message.id);
     return true;
   }
 

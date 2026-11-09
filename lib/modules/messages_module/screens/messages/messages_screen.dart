@@ -13,6 +13,7 @@ import '../../../../widgets/app_core/app_notice.dart';
 import '../../../../widgets/app_core/app_page.dart';
 import '../../../core/auth_cubit.dart';
 import '../../cubits/messages/messages_cubit.dart';
+import 'comment_dialog.dart';
 
 /// Список повідомлень (непрочитані, десктопний канал).
 class MessagesScreen extends StatefulWidget {
@@ -77,6 +78,31 @@ class _MessageCard extends StatelessWidget {
     if (!context.mounted) return;
     if (ok) {
       AppNotice.success('messages.read'.tr());
+    } else {
+      AppNotice.error('common.unknownError'.tr());
+    }
+  }
+
+  /// Відкриває модалку коментаря й зберігає його.
+  ///
+  /// Коментар створюється з `extra_data.message_uuid` цього повідомлення, а
+  /// після успіху повідомлення позначається прочитаним і зникає зі списку
+  /// (`MessagesCubit.comment`).
+  Future<void> _addComment(BuildContext context) async {
+    final result = await showDialog<CommentResult>(
+      context: context,
+      builder: (context) => const CommentDialog(),
+    );
+    if (result == null || !context.mounted) return;
+
+    final ok = await Modular.get<MessagesCubit>().comment(
+      message: message,
+      value: result.value,
+      keys: result.keys,
+    );
+    if (!context.mounted) return;
+    if (ok) {
+      AppNotice.success('Комментарий добавлен');
     } else {
       AppNotice.error('common.unknownError'.tr());
     }
@@ -276,6 +302,43 @@ class _MessageCard extends StatelessWidget {
             ),
           ),
     );
+
+      case Message.typeCommentRequired:
+        // Текст — як у звичайного повідомлення, плюс кнопка коментаря.
+        final text = message.title.isEmpty ? 'Требуется комментарий' : message.title;
+        return Container(
+          key: ValueKey(message.id),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(cardRadius),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.comment_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(text, style: theme.textTheme.bodyMedium),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => _addComment(context),
+                  child: const Text('Комментарий'),
+                ),
+              ),
+            ],
+          ),
+        );
 
       default:
         // Невідомий тип: сервер прислав щось, чого клієнт ще не вміє показувати.

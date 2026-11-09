@@ -61,7 +61,9 @@ class NoteApi extends BaseApi {
   ///
   /// `objectId` + `contentTypeId` — необовʼязкова привʼязка коментаря до
   /// обʼєкта (напр. тренування). Якщо не задані — коментар ні до чого не
-  /// привʼязаний. Кидає [AuthApiException].
+  /// привʼязаний. `extraData` — довільний JSON-обʼєкт (напр.
+  /// `{'message_uuid': ...}` для коментаря до повідомлення).
+  /// Кидає [AuthApiException].
   Future<Note> createNote({
     required String accessToken,
     required String value,
@@ -69,6 +71,7 @@ class NoteApi extends BaseApi {
     required List<String> tags,
     int? objectId,
     int? contentTypeId,
+    Map<String, dynamic>? extraData,
   }) async {
     try {
       final response = await dio.post<Map<String, dynamic>>(
@@ -78,6 +81,7 @@ class NoteApi extends BaseApi {
           'tags': tags,
           if (objectId != null) 'object_id': objectId,
           if (contentTypeId != null) 'content_type_id': contentTypeId,
+          if (extraData != null) 'extra_data': extraData,
         },
         options: Options(
           headers: {'Authorization': 'Bearer $accessToken'},
