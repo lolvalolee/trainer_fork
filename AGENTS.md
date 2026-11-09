@@ -102,6 +102,25 @@ The fork inherits the upstream app. Rules that hold here:
 
 ---
 
+## 6a. Writing files outside this workspace
+
+The IDE workspace root is **another** checkout of the app
+(`/home/alexander/projects/trainer`), so the file-creation tool resolves
+relative paths there — not here. A path like
+`/home/alexander/projects/trainer_fork/lib/...` passed to it may end up as
+`trainer/home/alexander/projects/trainer_fork/lib/...`, i.e. inside the
+original repository.
+
+When writing files in this fork:
+
+1. Use `cat > /absolute/path <<'EOF'` (or another command-line write), with the
+   **absolute** path;
+2. immediately check the result with `ls /absolute/path` **and** with
+   `git status` in the fork;
+3. if a stray file appeared under `/home/alexander/projects/trainer/home/`,
+   move it here and delete the whole `home/` tree there — never leave it, the
+   original repo must stay clean.
+
 ## 7. Checklist before you push
 
 1. You are on `my-changes`, not `main`.
