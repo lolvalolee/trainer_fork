@@ -1,9 +1,6 @@
 import 'package:flutter_modular/flutter_modular.dart';
 
-import '../../data/repositories/auth_repository.dart';
-import '../../data/repositories/content_type_repository.dart';
 import '../../data/repositories/note_repository.dart';
-import '../../data/services/note_api.dart';
 import '../../domain/models/related_object.dart';
 import '../core_module.dart';
 import 'cubits/notes/notes_cubit.dart';
@@ -20,15 +17,9 @@ class NotesModule extends Module {
 
   @override
   void binds(i) {
-    i.addLazySingleton(NoteApi.new);
-    i.addLazySingleton(
-      () => NoteRepository(
-        api: i<NoteApi>(),
-        // Довідник типів контенту спільний для застосунку — беремо з ядра.
-        contentTypes: i<ContentTypeRepository>(),
-        auth: i<AuthRepository>(),
-      ),
-    );
+    // `NoteApi`/`NoteRepository` живуть у [CoreModule]: їх потребує ще й
+    // `MessagesModule` (коментар до повідомлення), а власні binds модуля для
+    // сусідів невидимі.
     i.addLazySingleton(
       () => NotesCubit(repository: i<NoteRepository>()),
     );

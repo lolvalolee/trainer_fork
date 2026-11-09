@@ -12,7 +12,8 @@ import 'screens/messages/messages_screen.dart';
 
 /// Фіча «повідомлення»: свій api, репозиторій, кубіт і екран.
 ///
-/// Залежить від [CoreModule] — заради `AuthRepository` (щоб брати токен).
+/// Залежить від [CoreModule] — заради `AuthRepository` (щоб брати токен) і
+/// `NoteRepository` (коментар до повідомлення).
 class MessagesModule extends Module {
   @override
   List<Module> get imports => [CoreModule()];
@@ -29,8 +30,8 @@ class MessagesModule extends Module {
     i.addLazySingleton(
       () => MessagesCubit(
         repository: i<MessageRepository>(),
-        // Коментар до повідомлення — звичайна записка, тож репозиторій записок
-        // беремо з `NotesModule` (він зареєстрований у корені застосунку).
+        // Коментар до повідомлення — звичайна записка; репозиторій спільний,
+        // тому лежить у [CoreModule], а не в `NotesModule`.
         notes: i<NoteRepository>(),
         // Канал користувача з ядра: список оновлюється «наживо» на зміни.
         userSocket: i<UserSocketCubit>(),

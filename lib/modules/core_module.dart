@@ -3,9 +3,11 @@ import 'package:flutter_modular/flutter_modular.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/content_type_repository.dart';
 import '../data/repositories/key_vault_repository.dart';
+import '../data/repositories/note_repository.dart';
 import '../data/repositories/settings_repository.dart';
 import '../data/services/auth_api.dart';
 import '../data/services/content_type_api.dart';
+import '../data/services/note_api.dart';
 import 'core/auth_cubit.dart';
 import 'core/settings_cubit.dart';
 import 'core/user_socket_cubit.dart';
@@ -33,6 +35,18 @@ class CoreModule extends Module {
     i.addSingleton(
       () => ContentTypeRepository(
         api: i<ContentTypeApi>(),
+        auth: i<AuthRepository>(),
+      ),
+    );
+
+    // Записки: їх створює і фіча notes, і фіча messages (коментар до
+    // повідомлення). Тримаємо в ядрі, щоб `MessagesModule` міг брати їх, не
+    // залежачи від `NotesModule` — його власні binds для сусідів невидимі.
+    i.addSingleton(NoteApi.new);
+    i.addSingleton(
+      () => NoteRepository(
+        api: i<NoteApi>(),
+        contentTypes: i<ContentTypeRepository>(),
         auth: i<AuthRepository>(),
       ),
     );
